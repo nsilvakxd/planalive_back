@@ -1,0 +1,9 @@
+.git
+.github
+.vscode
+target
+.env*
+**/.env*
+cadastrar-admin-local.sql
+dados-demonstracao.sql
+credenciais-demonstracao.sql
