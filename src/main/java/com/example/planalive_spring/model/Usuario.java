@@ -26,6 +26,24 @@ public abstract class Usuario {
     public long getVersaoSessao() { return versaoSessao; }
     public void revogarSessoes() { versaoSessao++; }
 
+    /** Momento da exclusão lógica (RNF.008); nulo enquanto a conta existe. */
+    private java.time.LocalDateTime excluidoEm;
+
+    public java.time.LocalDateTime getExcluidoEm() { return excluidoEm; }
+
+    public boolean excluido() { return status == StatusUsuario.EXCLUIDO; }
+
+    /**
+     * Exclusão lógica: preserva o registro (autoria de planos, comunicados e auditorias), encerra as sessões
+     * e libera o e-mail para um novo cadastro.
+     */
+    public void excluirLogicamente(java.time.LocalDateTime agora) {
+        status = StatusUsuario.EXCLUIDO;
+        excluidoEm = agora;
+        email = "excluida-" + id + "@conta.invalid";
+        revogarSessoes();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getNome() { return nome; }

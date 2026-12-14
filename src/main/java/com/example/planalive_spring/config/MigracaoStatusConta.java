@@ -30,11 +30,12 @@ public class MigracaoStatusConta implements ApplicationRunner {
         for (String check : checks) {
             String forma = check.replace("::text[]", "")
                     .replace("::character varying", "").replace("::text", "")
-                    .replaceAll("[()\\s]", "");
+                    .replaceAll("[()\\s]", "").replace("NOTVALID", "");
             if (!forma.equals("CHECK" + coluna + "=ANYARRAY['ATIVO','INATIVO']")
-                    && !forma.equals("CHECK" + coluna + "=ANYARRAY['INATIVO','ATIVO']")) continue;
+                    && !forma.equals("CHECK" + coluna + "=ANYARRAY['INATIVO','ATIVO']")
+                    && !forma.equals("CHECK" + coluna + "=ANYARRAY['ATIVO','INATIVO','SUSPENSO']")) continue;
             jdbc.execute("alter table " + tabela + " drop constraint " + nome
-                    + ", add constraint " + nome + " check (" + coluna + " in ('ATIVO','INATIVO','SUSPENSO'))");
+                    + ", add constraint " + nome + " check (" + coluna + " in ('ATIVO','INATIVO','SUSPENSO','EXCLUIDO'))");
         }
     }
 }

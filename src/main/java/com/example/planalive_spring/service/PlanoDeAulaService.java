@@ -112,7 +112,7 @@ public class PlanoDeAulaService {
     public void permitir(String email, Long turmaId, Long auxiliarId, boolean permitir) {
         var turma = turmaTitular(email, turmaId);
         em.lock(turma, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-        var auxiliar = usuarios.findById(auxiliarId)
+        var auxiliar = usuarios.findById(auxiliarId).filter(u -> !u.excluido())
                 .filter(u -> u instanceof com.example.planalive_spring.model.AuxiliarDocente)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (permitir && auxiliar.getStatus() != com.example.planalive_spring.model.enums.StatusUsuario.ATIVO)

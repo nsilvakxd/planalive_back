@@ -30,7 +30,7 @@ public class CatalogoBnccController {
         var usuario = usuarios.findByEmailIgnoreCase(auth.getName()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         exigirDocenteOuAdmin(usuario);
         String termo = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        return itens.pesquisar(usuario.getId(), termo, completo ? org.springframework.data.domain.Pageable.unpaged() : PageRequest.of(0, 100))
+        return itens.pesquisar(usuario.getId(), termo, HabilidadeBNCCRepository.contem(termo), completo ? org.springframework.data.domain.Pageable.unpaged() : PageRequest.of(0, 100))
                 .stream().map(this::dto).toList();
     }
 

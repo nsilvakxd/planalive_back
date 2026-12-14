@@ -15,9 +15,12 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("select u.id from Usuario u where lower(u.email)=lower(:email)")
     Optional<Long> idPorEmail(String email);
     boolean existsByEmailIgnoreCase(String email);
+    /** Contas excluídas logicamente não aparecem em listagens. */
+    @Query("select u from Usuario u where u.status is null or u.status <> com.example.planalive_spring.model.enums.StatusUsuario.EXCLUIDO order by u.nome")
     List<Usuario> findAllByOrderByNomeAsc();
 
-    @Query(value = "select id from usuarios where id = :id for update", nativeQuery = true)
+    // Conta excluída logicamente responde como inexistente às operações de gestão.
+    @Query(value = "select id from usuarios where id = :id and (status is null or status <> 'EXCLUIDO') for update", nativeQuery = true)
     Optional<Long> bloquearParaAtualizacao(@Param("id") Long id);
 
     @Query("""

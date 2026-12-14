@@ -130,7 +130,7 @@ public class AdministradorUsuarioController {
     }
 
     private Responsavel obterResponsavel(Long id) {
-        return usuarios.findById(id).filter(Responsavel.class::isInstance).map(Responsavel.class::cast)
+        return usuarios.findById(id).filter(u -> !u.excluido()).filter(Responsavel.class::isInstance).map(Responsavel.class::cast)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Responsável cadastrado não encontrado."));
     }
 
@@ -374,7 +374,7 @@ public class AdministradorUsuarioController {
         if (periodo.fim().isBefore(periodo.inicio()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Período de substituição inválido.");
         bloquearUsuario(id);
-        var sub = usuarios.findById(id).filter(SubstitutoDocente.class::isInstance)
+        var sub = usuarios.findById(id).filter(u -> !u.excluido()).filter(SubstitutoDocente.class::isInstance)
                 .map(SubstitutoDocente.class::cast)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         if (!periodo.inicio().equals(sub.getDataInicioVigencia()) || !periodo.fim().equals(sub.getDataFimVigencia())) {
@@ -398,6 +398,9 @@ public class AdministradorUsuarioController {
         if (usuario.getEmail().equalsIgnoreCase(authentication.getName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sua conta administrativa deve permanecer ativa.");
         }
+        if (req.status() == StatusUsuario.EXCLUIDO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a exclusão de conta para remover o acesso definitivamente.");
+        }
         if (usuario.getStatus() != req.status()) {
             if (req.status() != StatusUsuario.ATIVO) exigirSemTurmaAtiva(usuario);
             usuario.revogarSessoes();
@@ -412,7 +415,7 @@ public class AdministradorUsuarioController {
     @Transactional
     public UsuarioResposta editarDocente(@PathVariable Long id, @Valid @RequestBody EditarContaRequisicao req) {
         bloquearUsuario(id);
-        var docente = usuarios.findById(id).filter(Docente.class::isInstance)
+        var docente = usuarios.findById(id).filter(u -> !u.excluido()).filter(Docente.class::isInstance)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Docente não encontrado."));
         atualizarDadosDaConta(docente, req);
         atividades.registrar(null,"DOCENTE_EDITAR",id,docente.getNome());
@@ -435,7 +438,7 @@ public class AdministradorUsuarioController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    public void excluirConta(@PathVariable Long id) {
+    public void excluirConta(@PathVariable Long id, Authentication authentication) {
         bloquearUsuario(id);
         var usuario = usuarios.findById(id).orElseThrow();
         if (usuario instanceof Administrador) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Contas administrativas não são removidas por esta tela.");
@@ -449,8 +452,9 @@ public class AdministradorUsuarioController {
         atividades.registrar(null,"CONTA_EXCLUIR",id,usuario instanceof Docente ? "Conta docente" : "Conta de responsável");
         notificacoes.removerDoUsuario(id);
         leituras.removerDoUsuario(id);
-        usuarios.delete(usuario);
-        usuarios.flush();
+        auditoriaStatus.save(new AuditoriaStatusUsuario(usuario.getId(), usuario.getStatus(), StatusUsuario.EXCLUIDO,
+                authentication.getName()));
+        usuario.excluirLogicamente(java.time.LocalDateTime.now());
     }
 
     private void exigirSemTurmaAtiva(Usuario usuario) {

@@ -12,9 +12,15 @@ public interface HabilidadeBNCCRepository extends JpaRepository<HabilidadeBNCC, 
     @Query("""
         select h from HabilidadeBNCC h
         where (h.origem is null or h.origem in ('MEC','LOCAL') or h.docente.id = :usuario)
-          and (:termo = '' or locate(:termo, lower(h.codigo)) > 0
-                          or locate(:termo, lower(h.descricao)) > 0)
+          and (:termo = '' or lower(h.codigo) like :padrao escape '\\'
+                          or lower(h.descricao) like :padrao escape '\\')
         order by case when lower(h.codigo) = :termo then 0 else 1 end, h.codigo
         """)
-    List<HabilidadeBNCC> pesquisar(@Param("usuario") Long usuario, @Param("termo") String termo, Pageable pagina);
+    List<HabilidadeBNCC> pesquisar(@Param("usuario") Long usuario, @Param("termo") String termo,
+                                    @Param("padrao") String padrao, Pageable pagina);
+
+    /** Padrão de LIKE para "contém", com os curingas digitados pelo usuário tratados como texto. */
+    static String contem(String termo) {
+        return "%" + termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
 }
